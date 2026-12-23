@@ -1,3 +1,4 @@
+
 package com.complaint.management.config;
 
 import java.util.List;
@@ -43,7 +44,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration
+    ) throws Exception {
         return configuration.getAuthenticationManager();
     }
 
@@ -52,59 +55,84 @@ public class SecurityConfig {
         return new HttpSessionSecurityContextRepository();
     }
 
-@Bean
-public CorsConfigurationSource corsConfigurationSource() {
-    CorsConfiguration configuration = new CorsConfiguration();
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
 
-    configuration.setAllowedOrigins(List.of(
-            "http://localhost:5173",
-            "https://ai-smart-complaint-management-system-frontend-autildjpj.vercel.app"
-    ));
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "https://ai-smart-complaint-management-system-frontend-autildjpj.vercel.app",
+                "https://ai-smart-complaint-frontend-06jc.onrender.com"
+        ));
 
-    configuration.setAllowedMethods(List.of(
-            "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
-    ));
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+        ));
 
-    configuration.setAllowedHeaders(List.of("*"));
-    configuration.setAllowCredentials(true);
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowCredentials(true);
 
-    UrlBasedCorsConfigurationSource source =
-            new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
 
-    source.registerCorsConfiguration("/**", configuration);
-    return source;
-}
+        source.registerCorsConfiguration("/**", configuration);
 
+        return source;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityContextRepository contextRepository
     ) throws Exception {
+
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(cors ->
+                        cors.configurationSource(corsConfigurationSource())
+                )
                 .csrf(AbstractHttpConfigurer::disable)
                 .securityContext(context -> context
                         .securityContextRepository(contextRepository)
-                        .requireExplicitSave(true))
+                        .requireExplicitSave(true)
+                )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/staff/**").hasRole("STAFF")
-                        .requestMatchers("/api/community/**").hasAnyRole("USER", "STAFF", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/complaints").hasRole("USER")
-                        .requestMatchers(HttpMethod.GET, "/api/complaints/*/similar")
+                        .requestMatchers("/api/community/**")
                         .hasAnyRole("USER", "STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/complaints")
+                        .hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/complaints/*/similar"
+                        ).hasAnyRole("USER", "STAFF", "ADMIN")
                         .requestMatchers("/api/complaints/**").hasRole("USER")
-                        .anyRequest().authenticated())
+                        .anyRequest().authenticated()
+                )
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, error) ->
-                                response.sendError(401, "Authentication is required"))
+                                response.sendError(
+                                        401,
+                                        "Authentication is required"
+                                )
+                        )
                         .accessDeniedHandler((request, response, error) ->
-                                response.sendError(403, "You do not have permission to perform this action")))
+                                response.sendError(
+                                        403,
+                                        "You do not have permission to perform this action"
+                                )
+                        )
+                )
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable);
+
         return http.build();
     }
 }
