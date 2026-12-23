@@ -7,3 +7,23 @@ error.txt
 .env.*
 !.env.example
 src/main/java/com/complaint/management/dto/oracleJdk-27/
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+dist/
+
+# Java
+target/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
