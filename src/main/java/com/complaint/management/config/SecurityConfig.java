@@ -35,18 +35,22 @@ public class SecurityConfig {
     @Bean
     public DaoAuthenticationProvider authenticationProvider(
             AppUserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder
-    ) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+            PasswordEncoder passwordEncoder) {
+
+        DaoAuthenticationProvider provider =
+                new DaoAuthenticationProvider();
+
         provider.setUserDetailsService(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
+
         return provider;
     }
 
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration configuration
-    ) throws Exception {
+            AuthenticationConfiguration configuration)
+            throws Exception {
+
         return configuration.getAuthenticationManager();
     }
 
@@ -55,12 +59,15 @@ public class SecurityConfig {
         return new HttpSessionSecurityContextRepository();
     }
 
+    // CORS CONFIGURATION
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of(
+        configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:5173",
+                "https://*.vercel.app",
                 "https://ai-smart-complaint-management-system-frontend-autildjpj.vercel.app",
                 "https://ai-smart-complaint-frontend-06jc.onrender.com"
         ));
@@ -75,6 +82,7 @@ public class SecurityConfig {
         ));
 
         configuration.setAllowedHeaders(List.of("*"));
+
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
@@ -85,43 +93,63 @@ public class SecurityConfig {
         return source;
     }
 
+    // SPRING SECURITY CONFIGURATION
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            SecurityContextRepository contextRepository
-    ) throws Exception {
+            SecurityContextRepository contextRepository)
+            throws Exception {
 
         http
                 .cors(cors ->
                         cors.configurationSource(corsConfigurationSource())
                 )
+
                 .csrf(AbstractHttpConfigurer::disable)
+
                 .securityContext(context -> context
                         .securityContextRepository(contextRepository)
                         .requireExplicitSave(true)
                 )
+
                 .authorizeHttpRequests(auth -> auth
+
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/staff/**").hasRole("STAFF")
+
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/api/staff/**")
+                        .hasRole("STAFF")
+
                         .requestMatchers("/api/community/**")
                         .hasAnyRole("USER", "STAFF", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/complaints")
-                        .hasRole("USER")
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/complaints"
+                        ).hasRole("USER")
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/complaints/*/similar"
                         ).hasAnyRole("USER", "STAFF", "ADMIN")
-                        .requestMatchers("/api/complaints/**").hasRole("USER")
+
+                        .requestMatchers("/api/complaints/**")
+                        .hasRole("USER")
+
                         .anyRequest().authenticated()
                 )
+
                 .exceptionHandling(exceptions -> exceptions
+
                         .authenticationEntryPoint((request, response, error) ->
                                 response.sendError(
                                         401,
                                         "Authentication is required"
                                 )
                         )
+
                         .accessDeniedHandler((request, response, error) ->
                                 response.sendError(
                                         403,
@@ -129,8 +157,11 @@ public class SecurityConfig {
                                 )
                         )
                 )
+
                 .formLogin(AbstractHttpConfigurer::disable)
+
                 .httpBasic(AbstractHttpConfigurer::disable)
+
                 .logout(AbstractHttpConfigurer::disable);
 
         return http.build();
